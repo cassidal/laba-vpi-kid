@@ -1,0 +1,21 @@
+package ru.kid.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class UserDTO {
+    private Long id;
+    private String fullName;
+    private String position;
+    private Integer brs;
+    private Integer quarterlyMinBrs;
+    private Long groupId;
+    private String groupName;
+}
+

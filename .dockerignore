@@ -1,0 +1,14 @@
+target/
+.mvn/
+.mvn/wrapper/
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.git/
+.gitignore
+*.log
+*.md
+!README.md
+

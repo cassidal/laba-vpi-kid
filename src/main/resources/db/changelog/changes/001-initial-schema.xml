@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-create-groups-table" author="kid-system">
+        <comment>Создание таблицы groups без FK на users (добавим позже)</comment>
+        <createTable tableName="groups">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="leader_id" type="BIGINT"/>
+            <column name="parent_group_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="groups"
+                baseColumnNames="parent_group_id"
+                referencedTableName="groups"
+                referencedColumnNames="id"
+                constraintName="fk_groups_parent"
+                onDelete="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="002-create-users-table" author="kid-system">
+        <comment>Создание таблицы users</comment>
+        <createTable tableName="users">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="full_name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="position" type="VARCHAR(255)"/>
+            <column name="default_salary" type="NUMERIC(10,2)"/>
+            <column name="brs" type="INTEGER" defaultValue="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quarterly_min_brs" type="INTEGER"/>
+            <column name="username" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="password" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role" type="VARCHAR(50)" defaultValue="USER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="group_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="users"
+                baseColumnNames="group_id"
+                referencedTableName="groups"
+                referencedColumnNames="id"
+                constraintName="fk_users_group"
+                onDelete="SET NULL"/>
+        <createIndex indexName="idx_users_username" tableName="users">
+            <column name="username"/>
+        </createIndex>
+        <createIndex indexName="idx_users_group_id" tableName="users">
+            <column name="group_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="003-add-groups-leader-fk" author="kid-system">
+        <comment>Добавление FK groups.leader_id -> users.id после создания таблицы users</comment>
+        <addForeignKeyConstraint
+                baseTableName="groups"
+                baseColumnNames="leader_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_groups_leader"
+                onDelete="SET NULL"/>
+    </changeSet>
+
+    <changeSet id="004-create-projects-table" author="kid-system">
+        <createTable tableName="projects">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="deadline" type="DATE"/>
+            <column name="author_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="projects"
+                baseColumnNames="author_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_projects_author"
+                onDelete="CASCADE"/>
+        <createIndex indexName="idx_projects_author_id" tableName="projects">
+            <column name="author_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="005-create-tasks-table" author="kid-system">
+        <createTable tableName="tasks">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="status" type="VARCHAR(50)" defaultValue="NEW">
+                <constraints nullable="false"/>
+            </column>
+            <column name="resolution" type="VARCHAR(50)"/>
+            <column name="priority" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deadline" type="DATE"/>
+            <column name="brs_value" type="INTEGER"/>
+            <column name="project_id" type="BIGINT"/>
+            <column name="author_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+            <column name="closed_at" type="TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="tasks"
+                baseColumnNames="project_id"
+                referencedTableName="projects"
+                referencedColumnNames="id"
+                constraintName="fk_tasks_project"
+                onDelete="SET NULL"/>
+        <addForeignKeyConstraint
+                baseTableName="tasks"
+                baseColumnNames="author_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_tasks_author"
+                onDelete="CASCADE"/>
+        <createIndex indexName="idx_tasks_project_id" tableName="tasks">
+            <column name="project_id"/>
+        </createIndex>
+        <createIndex indexName="idx_tasks_author_id" tableName="tasks">
+            <column name="author_id"/>
+        </createIndex>
+        <createIndex indexName="idx_tasks_status" tableName="tasks">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="006-create-task-assigned-users-table" author="kid-system">
+        <createTable tableName="task_assigned_users">
+            <column name="task_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey
+                tableName="task_assigned_users"
+                columnNames="task_id,user_id"
+                constraintName="pk_task_assigned_users"/>
+        <addForeignKeyConstraint
+                baseTableName="task_assigned_users"
+                baseColumnNames="task_id"
+                referencedTableName="tasks"
+                referencedColumnNames="id"
+                constraintName="fk_task_assigned_users_task"
+                onDelete="CASCADE"/>
+        <addForeignKeyConstraint
+                baseTableName="task_assigned_users"
+                baseColumnNames="user_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_task_assigned_users_user"
+                onDelete="CASCADE"/>
+        <createIndex indexName="idx_task_assigned_users_user_id" tableName="task_assigned_users">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="007-create-task-assigned-groups-table" author="kid-system">
+        <createTable tableName="task_assigned_groups">
+            <column name="task_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="group_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey
+                tableName="task_assigned_groups"
+                columnNames="task_id,group_id"
+                constraintName="pk_task_assigned_groups"/>
+        <addForeignKeyConstraint
+                baseTableName="task_assigned_groups"
+                baseColumnNames="task_id"
+                referencedTableName="tasks"
+                referencedColumnNames="id"
+                constraintName="fk_task_assigned_groups_task"
+                onDelete="CASCADE"/>
+        <addForeignKeyConstraint
+                baseTableName="task_assigned_groups"
+                baseColumnNames="group_id"
+                referencedTableName="groups"
+                referencedColumnNames="id"
+                constraintName="fk_task_assigned_groups_group"
+                onDelete="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="008-create-execution-cards-table" author="kid-system">
+        <createTable tableName="execution_cards">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="file_url" type="VARCHAR(500)"/>
+            <column name="task_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="author_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="execution_cards"
+                baseColumnNames="task_id"
+                referencedTableName="tasks"
+                referencedColumnNames="id"
+                constraintName="fk_execution_cards_task"
+                onDelete="CASCADE"/>
+        <addForeignKeyConstraint
+                baseTableName="execution_cards"
+                baseColumnNames="author_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_execution_cards_author"
+                onDelete="CASCADE"/>
+        <createIndex indexName="idx_execution_cards_task_id" tableName="execution_cards">
+            <column name="task_id"/>
+        </createIndex>
+        <createIndex indexName="idx_execution_cards_author_id" tableName="execution_cards">
+            <column name="author_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="009-create-brs-records-table" author="kid-system">
+        <createTable tableName="brs_records">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_id" type="BIGINT"/>
+            <column name="date" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="points" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="VARCHAR(500)"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="brs_records"
+                baseColumnNames="user_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_brs_records_user"
+                onDelete="CASCADE"/>
+        <addForeignKeyConstraint
+                baseTableName="brs_records"
+                baseColumnNames="task_id"
+                referencedTableName="tasks"
+                referencedColumnNames="id"
+                constraintName="fk_brs_records_task"
+                onDelete="SET NULL"/>
+        <createIndex indexName="idx_brs_records_user_id" tableName="brs_records">
+            <column name="user_id"/>
+        </createIndex>
+        <createIndex indexName="idx_brs_records_task_id" tableName="brs_records">
+            <column name="task_id"/>
+        </createIndex>
+        <createIndex indexName="idx_brs_records_date" tableName="brs_records">
+            <column name="date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="010-create-user-projects-table" author="kid-system">
+        <createTable tableName="user_projects">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="project_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role" type="VARCHAR(100)"/>
+        </createTable>
+        <addForeignKeyConstraint
+                baseTableName="user_projects"
+                baseColumnNames="user_id"
+                referencedTableName="users"
+                referencedColumnNames="id"
+                constraintName="fk_user_projects_user"
+                onDelete="CASCADE"/>
+        <addForeignKeyConstraint
+                baseTableName="user_projects"
+                baseColumnNames="project_id"
+                referencedTableName="projects"
+                referencedColumnNames="id"
+                constraintName="fk_user_projects_project"
+                onDelete="CASCADE"/>
+        <createIndex indexName="idx_user_projects_user_id" tableName="user_projects">
+            <column name="user_id"/>
+        </createIndex>
+        <createIndex indexName="idx_user_projects_project_id" tableName="user_projects">
+            <column name="project_id"/>
+        </createIndex>
+        <createIndex indexName="idx_user_projects_unique" tableName="user_projects">
+            <column name="user_id"/>
+            <column name="project_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="011-create-liquibase-tracking-table" author="kid-system">
+        <comment>Таблица для отслеживания выполненных миграций создается автоматически Liquibase</comment>
+    </changeSet>
+
+</databaseChangeLog>
+
